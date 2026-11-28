@@ -2,15 +2,15 @@
 // video: incolla il link normale di YouTube (anche con il tempo di inizio, es. ...watch?v=XXXXXXXXXXX&t=90)
 // Grassetto: **testo**. A capo: \n dentro la frase (oppure usa le virgolette inverse ` ` e vai a capo davvero).
 window.GIORNI = {
-  1: { frase: "", video: "" },
-  2: { frase: "", video: "" },
-  3: { frase: "", video: "" },
+  1: { frase: "Have you ever seen the rain, Creedence Clearwater Revival.", video: "https://www.youtube.com/watch?v=u1V8YRJnr4Q&list=RDu1V8YRJnr4Q&start_radio=1" },
+  2: { frase: "Golpe, Giorgia.", video: "https://www.youtube.com/watch?v=OFgDOjWWjQs&list=RDOFgDOjWWjQs&start_radio=1" },
+  3: { frase: "Le donne lo sanno, Ligabue e Angelina Mango", video: "https://www.youtube.com/watch?v=RAvLZm0VDQo&list=RDRAvLZm0VDQo&start_radio=1" },
   4: { frase: "", video: "" },
-  5: { frase: "", video: "" },
-  6: { frase: "", video: "" },
+  5: { frase: "Somebody to love, Queen", video: "https://www.youtube.com/watch?v=kijpcUv-b8M&list=RDkijpcUv-b8M&start_radio=1" },
+  6: { frase: "Tu si' na cosa grande, Domenico Modugno interpretata da Patrizia", video: "https://www.youtube.com/watch?v=5akp6NCWvhk&list=RD5akp6NCWvhk&start_radio=1" },
   7: { frase: "", video: "" },
   8: { frase: "", video: "" },
-  9: { frase: "", video: "" },
+  9: { frase: "Eagles", video: "https://www.youtube.com/watch?v=09839DpTctU&list=RDu1V8YRJnr4Q&index=2" },
   10: { frase: "", video: "" },
   11: { frase: "", video: "" },
   12: { frase: "", video: "" },
