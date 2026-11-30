@@ -32,6 +32,8 @@ dialog h2{margin:0 0 10px;color:var(--gold)}
 dialog img{max-width:100%;max-height:40vh;width:auto;height:auto;object-fit:contain;border-radius:10px;display:block;margin:0 auto 12px}
 .video{position:relative;aspect-ratio:16/9;margin:10px 0;background:#000;border-radius:10px;overflow:hidden}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.santo{margin-top:14px;padding-top:10px;border-top:1px dashed rgba(255,248,234,.45);font-size:.95rem}
+.santo b{display:block;color:var(--gold);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
 .yt{display:block;text-align:right;margin-top:4px;font-size:.9rem;color:var(--gold)}
 .phrase{white-space:pre-line;font-size:1.15rem;line-height:1.5;font-style:italic;margin:10px 0}
 .close{display:block;margin:14px 0 0 auto;background:var(--gold);color:#3a2705;border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:bold;cursor:pointer}
@@ -54,6 +56,13 @@ dialog img{max-width:100%;max-height:40vh;width:auto;height:auto;object-fit:cont
   var YEAR = new Date().getFullYear();
   var GIORNI = window.GIORNI || {};
   var testMode = false;
+  var SANTI = [null,
+    'Sant’Eligio, Sant’Asano','Santa Bibiana, San Savino','San Francesco Saverio','Santa Barbara, San Giovanni Damasceno',
+    'San Giulio martire','San Nicola','Sant’Ambrogio vescovo','Immacolata Concezione della Beata Vergine Maria',
+    'San Siro vescovo','Madonna di Loreto','San Damaso I papa','Santa Giovanna Francesca di Chantal',
+    'Santa Lucia','San Giovanni della Croce, San Pompeo','Beata Maria Vittoria De Fornari, San Valeriano','Sant’Adone',
+    'San Lazzaro di Betania','San Graziano','Santa Fausta, San Dario','San Liberato',
+    'San Pietro Canisio','Santa Francesca Cabrini','San Giovanni da Kety, Santa Vittoria','San Delfino, Sante Irmina e Adele (Vigilia di Natale)'];
   var XMAS = ['🎄','⛄','🎁','⭐','🕯️','🦌','🍪','🧦','❄️','🛷','🍬','🎅'];
   var INSTR = ['🎸','🎹','🎺','🥁','🎻','🎤','🎷','🎧','🎼','🔔','🎵','🎙️'];
   var grid = document.getElementById('grid'), dlg = document.getElementById('dlg'), statusEl = document.getElementById('status');
@@ -168,6 +177,16 @@ dialog img{max-width:100%;max-height:40vh;width:auto;height:auto;object-fit:cont
       var a = document.createElement('a'); a.className = 'yt'; a.target = '_blank'; a.rel = 'noopener';
       a.href = 'https://www.youtube.com/watch?v=' + yt.id + (yt.start ? '&t=' + yt.start : '');
       a.textContent = 'Apri su YouTube ↗'; dlg.appendChild(a);
+    }
+    else if (g.cerca){
+      var sr = document.createElement('a'); sr.className = 'yt'; sr.target = '_blank'; sr.rel = 'noopener';
+      sr.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(g.cerca);
+      sr.textContent = 'Cerca su YouTube ↗'; dlg.appendChild(sr);
+    }
+    if (SANTI[n]){
+      var sd = document.createElement('div'); sd.className = 'santo';
+      var sb = document.createElement('b'); sb.textContent = 'Santo del giorno';
+      sd.appendChild(sb); sd.appendChild(document.createTextNode(SANTI[n])); dlg.appendChild(sd);
     }
     var c = document.createElement('button'); c.className = 'close'; c.textContent = 'Chiudi';
     c.addEventListener('click', function(){ dlg.close(); });
