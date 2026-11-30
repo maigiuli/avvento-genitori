@@ -37,6 +37,20 @@ dialog img{max-width:100%;max-height:40vh;width:auto;height:auto;object-fit:cont
 .yt{display:block;text-align:right;margin-top:4px;font-size:.9rem;color:var(--gold)}
 .phrase{white-space:pre-line;font-size:1.15rem;line-height:1.5;font-style:italic;margin:10px 0}
 .close{display:block;margin:14px 0 0 auto;background:var(--gold);color:#3a2705;border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:bold;cursor:pointer}
+
+/* Commenti condivisi */
+.comments{margin-top:16px;padding-top:12px;border-top:1px dashed rgba(255,248,234,.45);text-align:left}
+.comments h3{margin:0 0 10px;color:var(--gold);font-size:1.15rem}
+.comment-form{display:grid;gap:8px;margin-bottom:12px}
+.comment-form input,.comment-form textarea{width:100%;border:1px solid var(--gold);border-radius:8px;padding:10px;background:#fff8ea;color:#26382e;font:16px Georgia,serif}
+.comment-form textarea{min-height:76px;resize:vertical}
+.comment-form button{justify-self:end;background:var(--gold);color:#3a2705;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:bold;cursor:pointer}
+.comment-list{display:grid;gap:8px}
+.comment-item{background:rgba(255,248,234,.10);border:1px solid rgba(242,199,92,.35);border-radius:9px;padding:9px 11px;overflow-wrap:anywhere}
+.comment-meta{color:var(--gold);font-size:.82rem;margin-bottom:4px}
+.comment-text{white-space:pre-wrap;line-height:1.4}
+.comment-status{font-size:.88rem;color:var(--muted);margin:6px 0}
+
 </style>
 </head>
 <body>
@@ -50,12 +64,179 @@ dialog img{max-width:100%;max-height:40vh;width:auto;height:auto;object-fit:cont
 <main class="grid" id="grid"></main>
 <dialog id="dlg"></dialog>
 
+<!-- Firebase: database condiviso e accesso anonimo (senza creare account) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="giorni.js"></script>
 <script>
 (function(){
   var YEAR = new Date().getFullYear();
   var GIORNI = window.GIORNI || {};
   var testMode = false;
+
+  /*
+   * CONFIGURAZIONE FIREBASE
+   * Sostituisci i valori qui sotto con quelli del tuo progetto Firebase.
+   */
+  var firebaseConfig = {
+    apiKey: "AIzaSyCgyzvPreyCoQA7tPjeY-rPJPJl0JxjcLg",
+    authDomain: "avvento-genitori.firebaseapp.com",
+    databaseURL: "https://avvento-genitori-default-rtdb.firebaseio.com",
+    projectId: "avvento-genitori",
+    appId: "1:523601781976:web:4e659189c8919784f323ad"
+  };
+  var commentsDb = null;
+  var commentsReady = false;
+  var commentsError = '';
+
+  function initComments() {
+    if (!window.firebase ||
+        firebaseConfig.apiKey === "INSERISCI_API_KEY" ||
+        firebaseConfig.projectId === "INSERISCI_PROJECT_ID") {
+      commentsError = 'Commenti non ancora configurati: manca il collegamento al database condiviso.';
+      return;
+    }
+    try {
+      firebase.initializeApp(firebaseConfig);
+      commentsDb = firebase.database();
+      firebase.auth().signInAnonymously().then(function () {
+        commentsReady = true;
+      }).catch(function (err) {
+        commentsError = 'Accesso al servizio commenti non riuscito: ' + err.message;
+      });
+    } catch (err) {
+      commentsError = 'Configurazione Firebase non valida: ' + err.message;
+    }
+  }
+
+  function addCommentsSection(day, parent) {
+    var section = document.createElement('section');
+    section.className = 'comments';
+
+    var heading = document.createElement('h3');
+    heading.textContent = '💬 Commenti del ' + day + ' dicembre';
+    section.appendChild(heading);
+
+    var form = document.createElement('form');
+    form.className = 'comment-form';
+
+    var name = document.createElement('input');
+    name.type = 'text';
+    name.maxLength = 40;
+    name.placeholder = 'Il tuo nome';
+    name.setAttribute('aria-label', 'Il tuo nome');
+    name.required = true;
+
+    var message = document.createElement('textarea');
+    message.maxLength = 500;
+    message.placeholder = 'Scrivi un commento...';
+    message.setAttribute('aria-label', 'Scrivi un commento');
+    message.required = true;
+
+    var send = document.createElement('button');
+    send.type = 'submit';
+    send.textContent = 'Pubblica commento';
+
+    form.appendChild(name);
+    form.appendChild(message);
+    form.appendChild(send);
+    section.appendChild(form);
+
+    var status = document.createElement('div');
+    status.className = 'comment-status';
+    status.textContent = commentsReady ? '' : (commentsError || 'Connessione al servizio commenti in corso…');
+    section.appendChild(status);
+
+    var list = document.createElement('div');
+    list.className = 'comment-list';
+    section.appendChild(list);
+    parent.appendChild(section);
+
+    var commentsRef = null;
+    var listener = null;
+
+    function showComments(snapshot) {
+      list.textContent = '';
+      var entries = [];
+      snapshot.forEach(function (child) {
+        var item = child.val() || {};
+        entries.push(item);
+      });
+      entries.sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+
+      if (!entries.length) {
+        var empty = document.createElement('div');
+        empty.className = 'comment-status';
+        empty.textContent = 'Ancora nessun commento. Sii il primo a scrivere! ✨';
+        list.appendChild(empty);
+        return;
+      }
+
+      entries.forEach(function (item) {
+        var card = document.createElement('article');
+        card.className = 'comment-item';
+        var meta = document.createElement('div');
+        meta.className = 'comment-meta';
+        var date = item.createdAt ? new Date(item.createdAt).toLocaleString('it-IT') : '';
+        meta.textContent = (item.name || 'Anonimo') + (date ? ' · ' + date : '');
+        var body = document.createElement('div');
+        body.className = 'comment-text';
+        body.textContent = item.text || '';
+        card.appendChild(meta);
+        card.appendChild(body);
+        list.appendChild(card);
+      });
+    }
+
+    function connect() {
+      if (!commentsReady || !commentsDb || commentsRef) return;
+      commentsRef = commentsDb.ref('adventComments/' + YEAR + '/' + day);
+      listener = commentsRef.on('value', showComments, function (err) {
+        status.textContent = 'Impossibile caricare i commenti: ' + err.message;
+      });
+      status.textContent = '';
+    }
+
+    var waitForAuth = setInterval(function () {
+      if (commentsReady) {
+        clearInterval(waitForAuth);
+        connect();
+      } else if (commentsError) {
+        clearInterval(waitForAuth);
+        status.textContent = commentsError;
+      }
+    }, 300);
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var author = name.value.trim();
+      var text = message.value.trim();
+      if (!author || !text) return;
+      if (!commentsReady || !commentsDb) {
+        status.textContent = commentsError || 'Attendi il collegamento al servizio commenti.';
+        return;
+      }
+      send.disabled = true;
+      commentsDb.ref('adventComments/' + YEAR + '/' + day).push({
+        name: author,
+        text: text,
+        createdAt: firebase.database.ServerValue.TIMESTAMP
+      }).then(function () {
+        message.value = '';
+        status.textContent = 'Commento pubblicato! 🎄';
+      }).catch(function (err) {
+        status.textContent = 'Non è stato possibile pubblicare: ' + err.message;
+      }).finally(function () {
+        send.disabled = false;
+      });
+    });
+
+    return function () {
+      clearInterval(waitForAuth);
+      if (commentsRef && listener) commentsRef.off('value', listener);
+    };
+  }
   var SANTI = [null,
     'Sant’Eligio, Sant’Asano','Santa Bibiana, San Savino','San Francesco Saverio','Santa Barbara, San Giovanni Damasceno',
     'San Giulio martire','San Nicola','Sant’Ambrogio vescovo','Immacolata Concezione della Beata Vergine Maria',
@@ -188,6 +369,7 @@ dialog img{max-width:100%;max-height:40vh;width:auto;height:auto;object-fit:cont
       var sb = document.createElement('b'); sb.textContent = 'Santo del giorno';
       sd.appendChild(sb); sd.appendChild(document.createTextNode(SANTI[n])); dlg.appendChild(sd);
     }
+    addCommentsSection(n, dlg);
     var c = document.createElement('button'); c.className = 'close'; c.textContent = 'Chiudi';
     c.addEventListener('click', function(){ dlg.close(); });
     dlg.appendChild(c);
@@ -201,6 +383,7 @@ dialog img{max-width:100%;max-height:40vh;width:auto;height:auto;object-fit:cont
     bar.hidden = false;
     t.addEventListener('change', function(){ testMode = t.checked; render(); });
   }
+  initComments();
   render();
 })();
 </script>
